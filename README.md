@@ -7,6 +7,8 @@ and watch the germination chamber and greenhouse.
 |-----|---------------|------|
 | **Orders** | Pack list per delivery/pickup day, one card per customer | `Orders` (main project) |
 | **CSA** | Members, contact info, payment-received toggle | `2026 Members` (main project) |
+| **Crop Plan** | Demand from every outlet's Notion database, bed-feet and dates per crop | `Crops`, `Demand` and others (main project) |
+| **Layout** | Map of beds and landmarks, and what's in each bed on any day | `Beds`, `Plantings` and others (main project) |
 | **Germination** | Latest temp, set temperature, history chart | `germination` (climate project) |
 | **Greenhouse** | Latest temp and humidity, history charts | `greenhouse` (climate project) |
 
@@ -64,6 +66,43 @@ If the climate tabs say they can't read the data, tap **Reconnect with Google**.
 **Later:** to put everything in one project, point the Pis at csa-registration-1ed70, then in
 `lib/firebase.js` set `climateConfig` to `null`, and add rules for `germination` and
 `greenhouse` to `firestore.rules`.
+
+### 5. Crop Plan (Notion)
+
+1. Publish the current `firestore.rules` (step 3). The Crop Plan tab can't load without them.
+2. As a Notion workspace owner, open <https://app.notion.com/developers/connections> →
+   **New connection** → name it, choose **API token** → **Create connection**.
+3. On its **Configuration** tab, leave only **Read content** on, and copy the API token.
+4. On its **Content access** tab, choose **Edit access** and select each outlet's database.
+5. Put the token in `.env.local` as `NOTION_TOKEN=...` and restart `npm run dev`. Add the same
+   variable in Vercel → Settings → Environment Variables. Never commit it.
+6. In the hub: **Crop Plan → Notion sync → Find my databases**, check the columns, then **Sync now**.
+
+The sync only reads Notion, and shows every change before saving it.
+
+Demand is per crop. Varieties are chosen in the hub (open a crop in the Master plan) and only affect
+timing and the **Seed order**. Marking an order received adds it to the seed on hand.
+
+### Planning the season on the Layout page
+
+- **Fill beds:** press Fill beside a crop, then click beds. Each click plants the whole bed, or its longest open stretch, in the crop's pattern for that bed width.
+- **Resize:** click a planting and drag its ends. They catch at quarters, thirds and halves of the bed and move freely elsewhere. Drag the planting itself to slide it or move it to another bed; it keeps the same share of the bed.
+- **Timeline:** drag a bar to change its dates, drag its ends to stretch it, or drag it onto a bed. Dashed bars are suggested dates for crops still short of their target.
+- **Move several:** shift-click plantings on the map or timeline, then drag one. On the map they all move only if every one lands on a bed with room; otherwise nothing moves.
+- **Colors:** click the color square beside a crop.
+- Plantings are saved in the `Plantings` collection. Changing a planting's pattern leaves the crop's default alone unless you press "Make this the default".
+
+### Units
+
+Each crop has a preferred unit, set on the Master plan or under Crop presets. Demand in other units is converted to it, using the crop's own conversion where one is needed (1 bunch = 0.75 lb). Until that's filled in, the amount is listed as "not counted" and never added in. Changing the preferred unit converts the yield too.
+
+## Tests
+
+```bash
+npm test             # planning math and sync logic
+npm run emulators    # local Firestore and sign-in (needs Java 25+)
+npm run dev:test     # the hub on http://localhost:3100, using the emulators, not real data
+```
 
 ## Deploy (Vercel)
 

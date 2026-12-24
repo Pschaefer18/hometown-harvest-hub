@@ -49,6 +49,15 @@ service cloud.firestore {
       allow read, write: if isOwner();
     }
 
+    // Crop planning (keep in sync with PLAN in lib/config.js). Owner only.
+    function isPlanCollection(name) {
+      return name in ['Crops', 'Varieties', 'Demand', 'CropPresets', 'NotionSources', 'CropLinks', 'PlanSettings',
+        'SeedOrders', 'Beds', 'BedGroups', 'Landmarks', 'Plantings', 'Recipes'];
+    }
+    match /{planCollection}/{docId} {
+      allow read, write: if isOwner() && isPlanCollection(planCollection);
+    }
+
     // Everything else is denied by default.
   }
 }
